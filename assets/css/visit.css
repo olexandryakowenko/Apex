@@ -83,3 +83,34 @@ input#minutes{appearance:none;cursor:pointer;background:none;border:0;margin:3px
 }
 @media(max-width:400px){.adjust{width:100%;justify-content:space-between}.route-choices .btn{flex:1;min-width:max-content}.rates label span{font-size:13px;padding:11px 6px}.rates label b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.photo img,.mapbox iframe{transition:none}}
+
+/* Footer navigation and lazy map. Keep all map controls outside the frame. */
+.foot.service-foot{grid-template-columns:minmax(176px,.84fr) minmax(225px,1fr) minmax(310px,1.4fr);gap:clamp(20px,3.6vw,56px);padding-block:38px 42px;align-items:start}
+.service-foot .brand{margin:6px 0 17px;max-width:100%}
+.foot-place b{padding-top:5px}
+.foot-place a[href^="tel"]{font-weight:650;font-size:19px;color:var(--fg)}
+.foot-routes{display:flex;gap:10px 16px;flex-wrap:wrap;margin-top:5px;font-size:15px}
+.foot-routes svg{vertical-align:middle;margin-left:2px}
+.foot-map{min-width:0}
+.foot-map-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.foot-map-head b{margin:0}
+.foot-map .map-toggle{position:static;box-shadow:none;min-height:36px;padding:0 10px;border:1px solid var(--edge);background:var(--panel,#151a20);font-size:13px;gap:6px}
+.foot-map .map-toggle:not([hidden]){display:inline-flex}
+.foot-map.interactive .map-toggle{background:var(--hot);color:#101214}
+.foot-map.interactive .ic{color:inherit}
+.foot-map iframe{height:clamp(205px,16vw,236px);min-height:0;border-radius:12px;background:#bbb;width:100%;display:block}
+.foot-map:not(.interactive) iframe{filter:grayscale(1) contrast(1.08) brightness(.92);pointer-events:none}
+@media(max-width:890px){
+ .foot.service-foot{grid-template-columns:1fr 1.1fr;gap:22px}
+ .foot-map{grid-column:1/-1}
+ .foot-map iframe{height:224px}
+ .foot-map .map-toggle{min-height:44px}
+}
+@media(max-width:580px){
+ .foot.service-foot{grid-template-columns:1fr;gap:20px;padding-block:28px}
+ .service-foot .brand{margin-bottom:12px}
+ .foot-place{border-top:1px solid var(--edge);padding-top:17px}
+ .foot-map-head{margin-bottom:12px}
+ .foot-map iframe{height:210px}
+ .service-foot a:not(.brand){padding-block:9px}
+}
