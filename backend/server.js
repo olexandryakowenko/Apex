@@ -13,6 +13,8 @@ if (!process.env.DATABASE_URL) {
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 4500,
+  statement_timeout: 5500,
   ssl: process.env.DATABASE_URL?.includes("render.com")
     ? { rejectUnauthorized: false }
     : undefined,
@@ -35,12 +37,26 @@ async function initDb() {
     );
   `);
 }
-initDb().catch((err) => console.error("DB init error:", err));
+function reportError(where, error) {
+  // Never write customer data, connection strings or bot URLs to the log.
+  const code = String(error?.code || "unavailable");
+  console.error(where, /^[A-Z0-9_]{1,36}$/.test(code) ? code : "unavailable");
+}
+pool.on("error", err => reportError("DB connection", err));
+let creating;
+function ensureTable() {
+  if (!creating) creating = initDb().catch(err => {
+    creating = null;
+    throw err;
+  });
+  return creating;
+}
+ensureTable().catch(err => reportError("DB init", err));
 
 // -------------------- Telegram --------------------
 async function sendTelegram(htmlText) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const token = process.env.TELEGRAM_BOT_TOKEN || process.env.TG_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID || process.env.TG_CHAT_ID;
 
   if (!token || !chatId) return; // Telegram optional
 
@@ -60,7 +76,7 @@ async function sendTelegram(htmlText) {
 
   const data = await r.json().catch(() => ({}));
   if (!r.ok || data?.ok === false) {
-    throw new Error(`Telegram error: ${JSON.stringify(data)}`);
+    throw new Error("Notification failed");
   }
 }
 
@@ -108,15 +124,23 @@ app.use(
 
 app.use(express.json({ limit: "256kb" }));
 
-app.get("/api/health", (req, res) => {
-  res.json({ ok: true, time: new Date().toISOString() });
+app.get("/api/health", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    await ensureTable();
+    await pool.query("SELECT id, name, phone, car, message, page, ua, status FROM leads LIMIT 0");
+    res.json({ ok: true, time: new Date().toISOString() });
+  } catch (err) {
+    reportError("DB readiness", err);
+    res.status(503).json({ ok: false });
+  }
 });
 
 // -------------------- Public lead endpoint --------------------
 app.post("/api/lead", async (req, res) => {
   try {
     const name = (req.body?.name || "").toString().trim().slice(0, 120);
-    const phone = (req.body?.phone || "").toString().trim().slice(0, 40);
+    const phone = (req.body?.phone || "").toString().replace(/[\s()\-]/g, "");
     const car = (req.body?.car || "").toString().trim().slice(0, 120);
     const msg = (req.body?.msg || req.body?.message || "")
       .toString()
@@ -126,10 +150,11 @@ app.post("/api/lead", async (req, res) => {
     const page = (req.body?.page || "").toString().trim().slice(0, 500);
     const ua = (req.body?.ua || "").toString().trim().slice(0, 400);
 
-    if (!phone || phone.length < 6) {
+    if (!/^(0\d{9}|\+?380\d{9}|\+[1-9]\d{7,14})$/.test(phone)) {
       return res.status(400).json({ error: "Invalid phone" });
     }
 
+    await ensureTable();
     const { rows } = await pool.query(
       `INSERT INTO leads (name, phone, car, message, page, ua, status)
        VALUES ($1, $2, $3, $4, $5, $6, 'new')
@@ -159,12 +184,12 @@ app.post("/api/lead", async (req, res) => {
       await sendTelegram(text);
     } catch (e) {
       // don't fail request if Telegram failed
-      console.error(e?.message || e);
+      reportError("Telegram", e);
     }
 
     return res.json({ ok: true, id });
   } catch (e) {
-    console.error(e);
+    reportError("Database query", e);
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -223,7 +248,7 @@ app.get("/api/admin/leads", requireAdmin, async (req, res) => {
     const { rows } = await pool.query(sql, params);
     return res.json({ rows });
   } catch (e) {
-    console.error(e);
+    reportError("Database query", e);
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -235,7 +260,7 @@ app.get("/api/admin/leads/:id", requireAdmin, async (req, res) => {
     if (!rows[0]) return res.status(404).json({ error: "Not found" });
     return res.json({ row: rows[0] });
   } catch (e) {
-    console.error(e);
+    reportError("Database query", e);
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -268,7 +293,7 @@ app.patch("/api/admin/leads/:id", requireAdmin, async (req, res) => {
     const { rows } = await pool.query("SELECT * FROM leads WHERE id = $1", [id]);
     return res.json({ row: rows[0] });
   } catch (e) {
-    console.error(e);
+    reportError("Database query", e);
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -278,7 +303,7 @@ app.use((err, req, res, next) => {
   if (err?.message === "CORS blocked") {
     return res.status(403).json({ error: "CORS blocked" });
   }
-  console.error(err);
+  reportError("Request", err);
   return res.status(500).json({ error: "Server error" });
 });
 
