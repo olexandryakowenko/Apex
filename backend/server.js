@@ -82,11 +82,11 @@ function requireAdmin(req, res, next) {
 
 // -------------------- CORS --------------------
 function allowedOrigins() {
-  const list = [];
+  const list = ["https://apexautolab.pro", "https://www.apexautolab.pro"];
   for (const [k, v] of Object.entries(process.env)) {
     if (k.startsWith("CORS_ORIGIN_") && v) list.push(v);
   }
-  return list.length ? list : ["*"];
+  return list;
 }
 
 const origins = allowedOrigins();
