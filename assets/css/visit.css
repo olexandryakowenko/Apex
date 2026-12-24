@@ -114,3 +114,16 @@ input#minutes{appearance:none;cursor:pointer;background:none;border:0;margin:3px
  .foot-map iframe{height:210px}
  .service-foot a:not(.brand){padding-block:9px}
 }
+
+/* Каталог робіт у навігації */
+.desktop{white-space:nowrap;gap:clamp(16px,1.6vw,26px)}
+@media(min-width:961px) and (max-width:1300px){
+ .bar{gap:12px}.bar .brand{width:156px}.desktop{font-size:14px;gap:15px}.bar .btn{padding:0 13px}
+}
+@media(min-width:961px) and (max-width:1060px){
+ .bar .brand{width:142px}.desktop{gap:12px}.bar .btn{padding:0 11px;font-size:14px}.bar .btn .ic{display:none}
+}
+@media(max-width:680px){
+ .quicklinks{column-gap:16px;row-gap:2px}
+ .quicklinks a{gap:6px}
+}
