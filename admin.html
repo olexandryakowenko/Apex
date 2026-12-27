@@ -1,438 +1,182 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uk">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 64x64" />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <meta name="robots" content="noindex,nofollow" />
-    <title>Apex Autolab — Адмінка</title>
-    <link rel="stylesheet" href="assets/css/style.css" />
-    <style>
-        .card {
-            background: rgba(255, 255, 255, .03);
-            border: 1px solid rgba(255, 255, 255, .10);
-            border-radius: 16px;
-            padding: 18px;
-        }
-
-        .row {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .grow {
-            flex: 1;
-            min-width: 240px;
-        }
-
-        input,
-        textarea,
-        select {
-            width: 100%;
-            padding: 12px 14px;
-            border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, .10);
-            background: rgba(255, 255, 255, .03);
-            color: var(--text);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            padding: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, .08);
-            text-align: left;
-        }
-
-        tr:hover {
-            background: rgba(255, 255, 255, .03);
-            cursor: pointer;
-        }
-
-        .muted {
-            color: rgba(233, 236, 244, .65);
-        }
-
-        .pill {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, .12);
-            font-size: 12px;
-        }
-
-        .right {
-            text-align: right;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0e11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://apex-95tz.onrender.com; frame-src https://www.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Керування сайтом — APEX AUTOLAB</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/control.css">
+  <script defer src="assets/js/season.js"></script>
+  <script defer src="assets/js/control.js"></script>
 </head>
-
 <body>
-    <header class="header">
-        <div class="container">
-            <div class="wrap">
-                <a class="brand" href="index.html">
-                    <img src="assets/images/logo.png" alt="Apex Autolab logo" />
-                </a>
-                <nav class="nav">
-                    <a href="index.html">Головна</a>
-                    <a href="contacts.html">Контакти</a>
-                    <a href="admin.html">Адмінка</a>
-                </nav>
-                <div class="header-cta">
-                    <button class="btn" id="logoutBtn" style="display:none;">Вийти</button>
-                </div>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></symbol>
+  <symbol id="away" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6 3 0 5-1 5-4 0-4-4-8-9-8Z"/><path stroke-width="3" d="M7 12h0m3-4h0m5 0h0"/></symbol>
+  <symbol id="person" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 6 0 0 1 14 0m0-9h6m-3-3v6"/></symbol>
+</svg>
+<header><div class="wrap mast">
+  <a class="brand" href="index.html" aria-label="Головна сторінка"><img src="assets/images/mark.webp" width="550" height="102" alt="APEX AUTOLAB"></a>
+  <a class="site-link" title="Відкрити сайт" aria-label="Відкрити сайт" href="index.html" target="_blank" rel="noopener">Відкрити сайт <svg aria-hidden="true"><use href="#away"/></svg></a>
+  <div id="account" hidden><span id="who"></span><button type="button" id="logoutBtn" class="quiet"><svg aria-hidden="true"><use href="#exit"/></svg>Вийти</button></div>
+</div></header>
+<main class="wrap">
+  <noscript>Для роботи панелі увімкніть JavaScript у браузері.</noscript>
+  <section id="gate">
+    <div class="login-art"><div><div class="eyebrow">APEX AUTOLAB</div><h1>Керування<br>сайтом<span>.</span></h1></div></div>
+    <form id="loginForm" method="post">
+      <h2>Вхід до панелі</h2>
+      <label for="username">Нікнейм</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password">Пароль</label>
+      <div class="secret"><input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="button" data-reveal="password" aria-label="Показати пароль" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg></button>
+      </div>
+      <button type="submit" id="loginBtn" class="primary">Увійти <span aria-hidden="true">→</span></button>
+      <p id="loginWait" role="status"></p>
+      <p id="loginStatus" class="error" role="alert"></p>
+    </form>
+  </section>
+  <div id="loading" hidden role="status"><p id="loadStatus"></p><button type="button" id="retryLoad" hidden>Спробувати ще раз</button></div>
+  <div id="workspace" hidden>
+    <aside>
+      <div class="eyebrow">Керування сайтом</div>
+      <nav aria-label="Налаштування">
+        <button data-tab="rates" aria-current="page"><svg aria-hidden="true"><use href="#clock"/></svg>Тарифи</button>
+        <button data-tab="contacts"><svg aria-hidden="true"><use href="#pin"/></svg>Контакти</button>
+        <button data-tab="appearance"><svg aria-hidden="true"><use href="#palette"/></svg>Вигляд</button>
+        <button data-tab="users" hidden><svg aria-hidden="true"><use href="#person"/></svg>Доступи</button>
+      </nav>
+      <p id="member"></p>
+    </aside>
+    <div class="content">
+      <div id="readonly" class="notice" hidden>Сховище налаштувань недоступне. Можна переглянути зміни без публікації. <button id="recheck" class="text-btn">Перевірити ще раз</button></div>
+      <form id="settingsForm" novalidate>
+        <fieldset id="editor">
+          <section id="rates" data-section>
+            <h1>Тарифи на роботи<span>.</span></h1>
+            <p class="sub">Ставки застосовуються у трьох калькуляторах і в 41 позиції прайсу. Фіксовані ціни та запис у RO App залишаються без змін.</p>
+            <div class="panel rates-panel">
+              <div class="panel-heading">
+                <h2>Вартість нормо-години</h2>
+                <label class="hours">Приклад <input id="hours" inputmode="decimal" type="text" value="1,5" maxlength="6" aria-label="Кількість нормо-годин для прикладу"> н-год</label>
+              </div>
+              <div class="rate-grid cols" aria-hidden="true"><span>Вид робіт</span><span>Ставка, грн</span><span>За <b id="sampleHours">1,5</b> н-год</span></div>
+              <div id="rateRows"></div>
+              <div class="rate-grid manual"><b>Малярні роботи</b><span>За фактом</span><span>Індивідуально</span></div>
             </div>
+            <p class="help">Вказуйте цілі суми від 1 до 99 999 грн. Приклад показує вартість робіт без запчастин. Базова ціна заміни оливи залишається 600 грн. Кількість годин у прикладі не зберігається.</p>
+          </section>
+          <section id="contacts" data-section hidden>
+            <h1>Контакти сервісу<span>.</span></h1>
+            <p class="sub">Перший номер буде основним для дзвінків із сайту.</p>
+            <div class="columns">
+              <div class="stack">
+                <div class="panel">
+                  <h2>Телефони та пошта</h2>
+                  <div id="phones"></div>
+                  <button class="text-btn" id="addPhone" type="button">＋ Додати номер</button>
+                  <label for="email">Електронна пошта <small>необов’язково</small></label>
+                  <input type="email" id="email" maxlength="150" inputmode="email" placeholder="name@example.ua" autocomplete="off">
+                </div>
+                <div class="panel">
+                  <h2>Адреса</h2>
+                  <label for="locality">Населений пункт</label>
+                  <input id="locality" required maxlength="80" autocomplete="off">
+                  <label for="street">Вулиця й номер будинку</label>
+                  <input id="street" required maxlength="150" autocomplete="off">
+                </div>
+              </div>
+              <div class="panel map-panel">
+                <h2>Точка на карті</h2>
+                <div class="pair">
+                  <div><label for="lat">Широта</label><input id="lat" type="text" required inputmode="decimal" maxlength="18" autocomplete="off"></div>
+                  <div><label for="lng">Довгота</label><input id="lng" type="text" required inputmode="decimal" maxlength="18" autocomplete="off"></div>
+                </div>
+                <p class="help">Скопіюйте координати в’їзду з Google Maps. Зміна адреси не пересуває позначку.</p>
+                <div class="map"><p id="mapStatus">Уточніть координати, щоб побачити карту.</p><iframe id="mapPreview" referrerpolicy="no-referrer" title="Розташування сервісу" loading="lazy" hidden></iframe></div>
+                <a id="mapLink" target="_blank" rel="noopener noreferrer">Перевірити в Google Maps <svg aria-hidden="true"><use href="#away"/></svg></a>
+              </div>
+            </div>
+          </section>
+          <section id="appearance" data-section hidden>
+            <h1>Вигляд сайту<span>.</span></h1>
+            <p class="sub">Виберіть палітру або налаштуйте окремі кольори.</p>
+            <div class="columns">
+              <div class="panel">
+                <h2>Палітри</h2>
+                <div id="palettes"></div>
+                <h2 class="line-heading">Кольори</h2>
+                <div id="colors"></div>
+                <p id="contrast" aria-live="polite"></p>
+              </div>
+              <div class="stack">
+                <div class="panel effect">
+                  <h2>Сезонний ефект</h2>
+                  <div id="seasons"></div>
+                </div>
+                <div class="sample" id="preview">
+                  <div id="previewSeason" aria-hidden="true"></div>
+                  <div class="mock-name">APEX AUTOLAB</div>
+                  <h2>Діагностика<br>й ремонт авто<span>.</span></h2>
+                  <div class="mock-price">Слюсарні роботи <b id="sampleRate"></b></div>
+                  <span class="mock-action">Записатися на сервіс →</span>
+                </div>
+                <p class="help">Так виглядатимуть вибрані кольори. Після збереження оновіть сторінку сайту, щоб перевірити результат.</p>
+              </div>
+            </div>
+          </section>
+        </fieldset>
+        <div id="actions">
+          <div class="feedback">
+            <p id="saveStatus" role="status"></p>
+            <button id="reviewError" class="text-btn" type="button" hidden>До поля</button>
+            <div id="conflict" hidden>
+              <button id="reloadConflict" type="button">Завантажити нову версію</button>
+              <button id="keepConflict" type="button">Перезаписати моїми змінами</button>
+            </div>
+          </div>
+          <div class="buttons">
+            <button type="button" id="resetBtn" class="quiet" disabled>Скасувати</button>
+            <button type="submit" id="saveBtn" class="primary" disabled>Зберегти зміни</button>
+          </div>
         </div>
-    </header>
-
-    <section class="hero" style="min-height:36vh;padding:72px 0 44px">
-        <div class="container">
-            <div class="inner">
-                <div class="smallcaps">Admin</div>
-                <h1 style="font-size:52px;margin-top:10px">Заявки</h1>
-                <p class="muted">Вхід через логін/пароль з Render ENV. Дані беруться з Render API.</p>
+      </form>
+      <section id="users" data-section hidden>
+        <h1>Адміністратори<span>.</span></h1>
+        <p class="sub">Адміністратори можуть змінювати сайт. Керувати доступом може лише власник.</p>
+        <div class="columns">
+          <div class="panel">
+            <h2>Мають доступ</h2>
+            <ul id="usersList"></ul>
+            <div role="status" class="help" id="usersStatus"></div>
+            <button type="button" id="retryUsers" class="text-btn" hidden>Оновити список</button>
+          </div>
+          <form id="addUserForm" method="post" class="panel">
+            <h2>Новий адміністратор</h2>
+            <label for="newUsername">Нікнейм</label>
+            <input id="newUsername" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" required>
+            <small>3–32 символи. Латиниця, українські літери, цифри, крапка, дефіс або підкреслення.</small>
+            <label for="newPassword">Пароль</label>
+            <div class="secret"><input id="newPassword" type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+              <button type="button" data-reveal="newPassword" aria-label="Показати пароль" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg></button>
             </div>
+            <small>Від 12 до 128 символів.</small>
+            <button id="addUser" type="submit" class="primary">Надати доступ</button>
+            <p id="userError" role="alert" class="error"></p>
+          </form>
         </div>
-    </section>
-
-    <section>
-        <div class="container" style="display:grid;gap:16px">
-
-            <!-- LOGIN -->
-            <div class="card" id="loginCard">
-                <h2 style="margin:0 0 10px">Вхід</h2>
-                <div class="row">
-                    <div class="grow">
-                        <label class="muted">API Base (Render)</label>
-                        <input id="apiBase" placeholder="https://apex-95tz.onrender.com"
-                            value="https://apex-95tz.onrender.com" />
-                    </div>
-                </div>
-                <div class="row" style="margin-top:10px">
-                    <div class="grow">
-                        <label class="muted">Логін</label>
-                        <input id="username" placeholder="admin" />
-                    </div>
-                    <div class="grow">
-                        <label class="muted">Пароль</label>
-                        <input id="password" type="password" placeholder="••••••••" />
-                    </div>
-                </div>
-                <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                    <button class="btn primary" id="loginBtn">Увійти</button>
-                    <span class="muted" id="loginStatus"></span>
-                </div>
-            </div>
-
-            <!-- DASHBOARD -->
-            <div class="card" id="dashCard" style="display:none;">
-                <div class="row" style="align-items:flex-end;">
-                    <div class="grow">
-                        <label class="muted">Пошук (телефон/ім’я/авто/текст)</label>
-                        <input id="q" placeholder="наприклад: +38063 або BMW" />
-                    </div>
-                    <div style="min-width:220px;">
-                        <label class="muted">Статус</label>
-                        <select id="statusFilter">
-                            <option value="">усі</option>
-                            <option value="new">new</option>
-                            <option value="in_work">in_work</option>
-                            <option value="done">done</option>
-                            <option value="spam">spam</option>
-                        </select>
-                    </div>
-                    <div>
-                        <button class="btn primary" id="refreshBtn">Оновити</button>
-                    </div>
-                </div>
-
-                <div style="margin-top:14px;overflow:auto;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width:90px;">ID</th>
-                                <th style="width:220px;">Дата</th>
-                                <th style="width:220px;">Телефон</th>
-                                <th>Статус</th>
-                            </tr>
-                        </thead>
-                        <tbody id="leadsBody"></tbody>
-                    </table>
-                </div>
-
-                <div class="muted" style="margin-top:10px" id="listStatus"></div>
-            </div>
-
-            <!-- DETAILS -->
-            <div class="card" id="detailsCard" style="display:none;">
-                <div class="row" style="align-items:flex-end;">
-                    <div class="grow">
-                        <h2 style="margin:0;">Заявка <span id="leadId"></span></h2>
-                        <div class="muted" id="leadMeta" style="margin-top:6px;"></div>
-                    </div>
-                    <div class="right">
-                        <button class="btn" id="closeDetailsBtn">Закрити</button>
-                    </div>
-                </div>
-
-                <div class="row" style="margin-top:14px;">
-                    <div class="grow">
-                        <label class="muted">Імʼя</label>
-                        <input id="dName" disabled />
-                    </div>
-                    <div class="grow">
-                        <label class="muted">Телефон</label>
-                        <input id="dPhone" disabled />
-                    </div>
-                </div>
-
-                <div class="row" style="margin-top:10px;">
-                    <div class="grow">
-                        <label class="muted">Авто</label>
-                        <input id="dCar" disabled />
-                    </div>
-                    <div style="min-width:220px;">
-                        <label class="muted">Статус</label>
-                        <select id="dStatus">
-                            <option value="new">new</option>
-                            <option value="in_work">in_work</option>
-                            <option value="done">done</option>
-                            <option value="spam">spam</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div style="margin-top:10px;">
-                    <label class="muted">Повідомлення</label>
-                    <textarea id="dMsg" rows="4" disabled></textarea>
-                </div>
-
-                <div style="margin-top:10px;">
-                    <label class="muted">Нотатка (внутрішня)</label>
-                    <textarea id="dNote" rows="3" placeholder="що робимо, коли дзвонили, що домовились…"></textarea>
-                </div>
-
-                <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                    <button class="btn primary" id="saveBtn">Зберегти</button>
-                    <span class="muted" id="saveStatus"></span>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-    <script>
-        (function () {
-            const $ = (s) => document.querySelector(s);
-
-            const loginCard = $("#loginCard");
-            const dashCard = $("#dashCard");
-            const detailsCard = $("#detailsCard");
-            const logoutBtn = $("#logoutBtn");
-
-            const apiBaseEl = $("#apiBase");
-            const userEl = $("#username");
-            const passEl = $("#password");
-            const loginBtn = $("#loginBtn");
-            const loginStatus = $("#loginStatus");
-
-            const qEl = $("#q");
-            const statusFilterEl = $("#statusFilter");
-            const refreshBtn = $("#refreshBtn");
-            const leadsBody = $("#leadsBody");
-            const listStatus = $("#listStatus");
-
-            const leadIdEl = $("#leadId");
-            const leadMetaEl = $("#leadMeta");
-            const dName = $("#dName");
-            const dPhone = $("#dPhone");
-            const dCar = $("#dCar");
-            const dMsg = $("#dMsg");
-            const dStatus = $("#dStatus");
-            const dNote = $("#dNote");
-            const saveBtn = $("#saveBtn");
-            const saveStatus = $("#saveStatus");
-            const closeDetailsBtn = $("#closeDetailsBtn");
-
-            let token = sessionStorage.getItem("apex_admin_token") || "";
-            let apiBase = sessionStorage.getItem("apex_api_base") || apiBaseEl.value;
-            apiBaseEl.value = apiBase;
-
-            function api(path) {
-                return apiBase.replace(/\/$/, "") + path;
-            }
-
-            function setMode(isAuthed) {
-                loginCard.style.display = isAuthed ? "none" : "block";
-                dashCard.style.display = isAuthed ? "block" : "none";
-                logoutBtn.style.display = isAuthed ? "inline-flex" : "none";
-                if (!isAuthed) detailsCard.style.display = "none";
-            }
-
-            async function doLogin() {
-                apiBase = apiBaseEl.value.trim();
-                sessionStorage.setItem("apex_api_base", apiBase);
-
-                const username = userEl.value.trim();
-                const password = passEl.value;
-
-                loginStatus.textContent = "Вхід…";
-
-                const res = await fetch(api("/api/admin/login"), {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ username, password })
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.token) {
-                    loginStatus.textContent = "Помилка входу.";
-                    console.error("login error:", data);
-                    return;
-                }
-
-                token = data.token;
-                sessionStorage.setItem("apex_admin_token", token);
-                loginStatus.textContent = "Ок ✅";
-
-                setMode(true);
-                await loadLeads();
-            }
-
-            async function loadLeads() {
-                listStatus.textContent = "Завантаження…";
-                leadsBody.innerHTML = "";
-
-                const q = qEl.value.trim();
-                const st = statusFilterEl.value;
-
-                const url = new URL(api("/api/admin/leads"));
-                if (q) url.searchParams.set("q", q);
-                if (st) url.searchParams.set("status", st);
-                url.searchParams.set("limit", "200");
-
-                const res = await fetch(url.toString(), {
-                    headers: { "Authorization": "Bearer " + token }
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !Array.isArray(data.rows)) {
-                    listStatus.textContent = "Помилка завантаження.";
-                    console.error("leads error:", data);
-                    return;
-                }
-
-                if (!data.rows.length) {
-                    listStatus.textContent = "Порожньо.";
-                    return;
-                }
-
-                for (const r of data.rows) {
-                    const tr = document.createElement("tr");
-                    tr.innerHTML = `
-            <td>#${r.id}</td>
-            <td class="muted">${(r.created_at || "").replace("T", " ").replace("Z", "")}</td>
-            <td>${r.phone || "-"}</td>
-            <td><span class="pill">${r.status || "-"}</span></td>
-          `;
-                    tr.addEventListener("click", () => openLead(r.id));
-                    leadsBody.appendChild(tr);
-                }
-
-                listStatus.textContent = "Заявок: " + data.rows.length;
-            }
-
-            async function openLead(id) {
-                detailsCard.style.display = "block";
-                saveStatus.textContent = "Завантаження…";
-
-                const res = await fetch(api("/api/admin/leads/" + id), {
-                    headers: { "Authorization": "Bearer " + token }
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.row) {
-                    saveStatus.textContent = "Помилка.";
-                    console.error("lead details error:", data);
-                    return;
-                }
-
-                const row = data.row;
-
-                leadIdEl.textContent = "#" + row.id;
-                leadMetaEl.textContent = (row.created_at || "").replace("T", " ").replace("Z", "") + (row.page ? " • " + row.page : "");
-
-                dName.value = row.name || "";
-                dPhone.value = row.phone || "";
-                dCar.value = row.car || "";
-                dMsg.value = row.message || "";
-                dStatus.value = row.status || "new";
-                dNote.value = row.internal_note || "";
-
-                saveStatus.textContent = "";
-                detailsCard.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
-
-            async function saveLead() {
-                const idText = leadIdEl.textContent.replace("#", "").trim();
-                const id = parseInt(idText, 10);
-                if (!id) return;
-
-                saveBtn.disabled = true;
-                saveStatus.textContent = "Збереження…";
-
-                const res = await fetch(api("/api/admin/leads/" + id), {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": "Bearer " + token
-                    },
-                    body: JSON.stringify({
-                        status: dStatus.value,
-                        internal_note: dNote.value
-                    })
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.row) {
-                    saveStatus.textContent = "Помилка збереження.";
-                    console.error("save error:", data);
-                } else {
-                    saveStatus.textContent = "Збережено ✅";
-                    await loadLeads();
-                }
-
-                saveBtn.disabled = false;
-            }
-
-            function logout() {
-                token = "";
-                sessionStorage.removeItem("apex_admin_token");
-                setMode(false);
-            }
-
-            // events
-            loginBtn.addEventListener("click", doLogin);
-            refreshBtn.addEventListener("click", loadLeads);
-            logoutBtn.addEventListener("click", logout);
-            saveBtn.addEventListener("click", saveLead);
-            closeDetailsBtn.addEventListener("click", () => detailsCard.style.display = "none");
-
-            // init
-            setMode(!!token);
-            if (token) loadLeads().catch(() => logout());
-        })();
-    </script>
-
+      </section>
+    </div>
+  </div>
+</main>
 </body>
-
 </html>

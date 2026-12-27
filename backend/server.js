@@ -1,7 +1,8 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import crypto from "crypto";
+import { createSiteStore } from "./site-store.js";
+import { installAdmin } from "./site-admin.js";
 import pg from "pg";
 import { createOutbox, initOutbox, leadInsertSql } from "./outbox.js";
 import { intakeConfigured, directIntake, newReference } from "./direct.js";
@@ -109,22 +110,6 @@ async function sendTelegram(htmlText) {
     throw new Error("Notification failed");
   }
   return data?.ok === true;
-}
-
-// -------------------- Simple admin auth (token in memory) --------------------
-const ADMIN_TOKENS = new Set();
-
-function makeToken() {
-  return crypto.randomBytes(24).toString("hex");
-}
-
-function requireAdmin(req, res, next) {
-  const h = req.headers.authorization || "";
-  const token = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
-  if (!token || !ADMIN_TOKENS.has(token)) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-  next();
 }
 
 // -------------------- CORS --------------------
@@ -250,23 +235,17 @@ app.post("/api/lead", async (req, res) => {
 });
 
 // -------------------- Admin API --------------------
-app.post("/api/admin/login", (req, res) => {
-  const u = (req.body?.username || "").toString();
-  const p = (req.body?.password || "").toString();
+// Exactly one trusted edge hop on Render. Leave local requests unproxied.
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
+const sitePool = process.env.SITE_DATABASE_URL ? new Pool({
+  connectionString: process.env.SITE_DATABASE_URL,
+  max: 3, connectionTimeoutMillis: 6500, statement_timeout: 5500,
+  idleTimeoutMillis: 30000
+}) : null;
+sitePool?.on("error", () => console.error("SITE_DATABASE_UNAVAILABLE"));
+const requireAdmin = installAdmin(app, createSiteStore(sitePool));
 
-  if (!process.env.ADMIN_USER || !process.env.ADMIN_PASS) {
-    return res.status(500).json({ error: "Admin credentials missing" });
-  }
-  if (u !== process.env.ADMIN_USER || p !== process.env.ADMIN_PASS) {
-    return res.status(401).json({ error: "Bad credentials" });
-  }
-
-  const token = makeToken();
-  ADMIN_TOKENS.add(token);
-
-  return res.json({ token });
-});
-
+// The legacy lead archive stays owner-only.
 app.get("/api/admin/leads", requireAdmin, async (req, res) => {
   try {
     const status = (req.query.status || "").toString().trim();

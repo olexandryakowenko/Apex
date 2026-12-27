@@ -1,0 +1,40 @@
+.rate-status:not([hidden]){grid-column:1/-1;font-size:14px;margin:0 0 10px;color:var(--muted)}
+.prices .long-price .estimate{font-size:14px;white-space:normal;text-align:right}
+.prices .examples>div{flex-wrap:wrap}
+@media(max-width:700px){
+ .prices .long-price .estimate{grid-row:3;justify-self:start}
+}
+/* Leave the original assets and brand colors untouched for the default palette. */
+.custom-palette{
+ --muted:color-mix(in srgb,var(--fg) 82%,var(--bg));
+ --edge:color-mix(in srgb,var(--fg) 24%,var(--bg));
+ --tinted:color-mix(in srgb,var(--hot) 10%,var(--panel));
+ --raised:color-mix(in srgb,var(--fg) 5%,var(--panel));
+ --active:color-mix(in srgb,var(--hot) 70%,var(--fg));
+ --line:color-mix(in srgb,var(--fg) 36%,var(--bg));
+}
+.custom-palette.pale-theme{color-scheme:light}
+.pale-theme .brand img{filter:invert(1);mix-blend-mode:multiply}
+.custom-palette :is(header,.rail,.menu nav,footer){background:var(--bg);border-color:var(--edge)}
+.custom-palette :is(.menu nav a,.desktop,.desktop [aria-current],.tip b,.nophone a,dialog,.call-options,.call-close,.booking-help a:last-child,#leadForm p a){color:var(--fg)}
+.custom-palette .menu span{background:var(--fg)}
+.custom-palette .prices{--plate:var(--panel);--hair:var(--edge);--soft:var(--muted)}
+.custom-palette :is(.cards a,.estimator,.viewer,.call-dialog,.pricenote,.price-hero,.lookup,.map-toggle,.job[open],.choose-kind){background:var(--panel);border-color:var(--edge);color:var(--fg)}
+.custom-palette #leadForm input,.custom-palette #leadForm textarea,.custom-palette :is(.call-options,.rates label span,.adjust button,.viewer button,.preset button,.btn.line,.prices .choose-kind select){background:var(--raised);color:var(--fg);border-color:var(--line)}
+.custom-palette :is(.tabs a,.total,.examples){border-color:var(--edge)}
+.custom-palette :is(.btn.solid,.interactive .map-toggle){color:var(--button-ink);background:var(--hot)}
+.custom-palette :is(.rates input:checked + span,.preset button[aria-pressed=true],.categories [aria-pressed=true],.call-request,.call-retry){background:var(--tinted);color:var(--fg);border-color:var(--hot);box-shadow:none}
+.custom-palette :is(.job-name small,.estimate.by-car,.viewertop,.rates label b,.minutes,.scope small,.categories button small,.categories button svg,.price-hero p,.disclose,.lookup input::placeholder){color:var(--muted)}
+.custom-palette :is(.estimate,.scope b,.rates input:checked + span b,#leadForm .call-extra summary,.call-request,.call-retry,#leadStatus){color:var(--active)}
+.custom-palette :is(.prices .categories button,.examples dt,.scope p,.lookup input,.work-cta a:first-child){color:var(--fg)}
+.custom-palette .prices .categories button[aria-pressed=true]{color:var(--active);box-shadow:inset 0 0 0 1px var(--hot)}
+.custom-palette .cards a:hover{border-color:var(--hot)}
+.custom-palette :is(.call-request,.call-retry,.btn.solid):hover{filter:brightness(1.08)}
+.custom-palette :is(.menu nav a,.desktop a,.foot a,.quicklinks a,.call-options a):hover{color:var(--active)}
+/* The workshop photograph and gallery use their own dark scrims in every theme. */
+.custom-palette .hero,.custom-palette .hero p,.custom-palette .photo{color:#fff}
+.custom-palette .hero .btn.line{background:#10151ac9;color:#fff;border-color:#ffffff70}
+.pale-theme .hero :is(.ic,h1 span,.quicklinks a:hover){color:white}
+.pale-theme .hero .btn.solid .ic{color:inherit}
+@media(max-width:700px){.custom-palette .hero .btn.line{background:none}}
+.custom-palette .intro-line .all-shots{color:var(--fg)}

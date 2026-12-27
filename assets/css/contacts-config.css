@@ -1,0 +1,17 @@
+/* Additional numbers remain beside the primary contact. Header actions stay compact. */
+.contact-extras { min-width:0; max-width:100%; }
+.contact-extras a { display:flex; align-items:center; min-height:38px; width:fit-content; max-width:100%; font-weight:600; }
+.contact-extras a[href^="mailto:"] { overflow-wrap:anywhere; font-size:15px; }
+#callback .contact-extras { margin-top:6px; }
+#callback .contact-extras a { color:var(--hot); }
+#callback .contact-extras a:hover { text-decoration:underline; }
+.call-options .contact-extras { margin-top:-16px; }
+.call-options .contact-extras a { justify-content:center; white-space:nowrap; margin-inline:auto; }
+.call-options .contact-extras a:hover { color:#ffad80; }
+.foot-place > a[href^="https://www.google.com/maps/dir/"], [data-address], .hero .location,
+.visitinfo > .tag, .visitinfo > p, [data-gallery] > p, .viewercaption [data-caption] { overflow-wrap:anywhere; }
+@media (max-width:680px) {
+  .contact-extras a { min-height:44px; }
+  .call-options .contact-extras { display:flex; flex:1 0 100%; flex-wrap:wrap; gap:0 12px; border-top:1px solid var(--edge); margin-top:0; }
+  .call-options .contact-extras a { font-size:14px; }
+}
