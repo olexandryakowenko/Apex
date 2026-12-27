@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { createSiteStore } from "./site-store.js";
+import { installAnalytics } from "./analytics.js";
+import { startSync, isTest } from "./analytics-ro.js";
 import { installVisits, recordLead } from "./analytics-events.js";
 import { installAdmin } from "./site-admin.js";
 import pg from "pg";
@@ -221,7 +223,7 @@ app.post("/api/lead", async (req, res) => {
         confirmed: value=>{inquiryId=value}
       });
       if (!accepted) return res.status(503).json({ ok: false });
-      void recordLead(sitePool,id,inquiryId,req.body?.webVisitor,created);
+      if (!isTest(id,name,msg)) void recordLead(sitePool,id,inquiryId,req.body?.webVisitor,created);
       return res.json({ ok: true, id });
     }
 
@@ -233,7 +235,7 @@ app.post("/api/lead", async (req, res) => {
       reportError("Telegram", e);
     }
 
-    void recordLead(sitePool,id,null,req.body?.webVisitor,created);
+    if (!isTest(id,name,msg)) void recordLead(sitePool,id,null,req.body?.webVisitor,created);
     return res.json({ ok: true, id });
   } catch (e) {
     reportError("Database query", e);
@@ -252,8 +254,9 @@ const sitePool = process.env.SITE_DATABASE_URL ? new Pool({
 sitePool?.on("error", () => console.error("SITE_DATABASE_UNAVAILABLE"));
 const requireAdmin = installAdmin(app, createSiteStore(sitePool));
 installVisits(app,sitePool,origins);
+installAnalytics(app,sitePool,requireAdmin);
 if (direct && sitePool) {
-  import('./analytics-check.js').then(m=>m.checkFields(sitePool)).catch(()=>console.warn('RO_FIELDS UNAVAILABLE'));
+  void startSync(sitePool,process.env,true).catch(()=>console.warn('ANALYTICS_SYNC_DEFERRED'));
 }
 
 // The legacy lead archive stays owner-only.

@@ -9,9 +9,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://apex-95tz.onrender.com; frame-src https://www.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Керування сайтом — APEX AUTOLAB</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/control.css">
-  <script defer src="assets/js/season.js"></script>
-  <script defer src="assets/js/control.js"></script>
+  <link rel="stylesheet" href="assets/css/control.css?v=stats1">
+  <link rel="stylesheet" href="assets/css/analytics-ui.css?v=stats1">
+  <script defer src="assets/js/season.js?v=snow2"></script>
+  <script defer src="assets/js/analytics-ui.js?v=stats1"></script>
+  <script defer src="assets/js/control.js?v=stats1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -21,6 +23,8 @@
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
   <symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c4 0-1-6 4-6 3 0 5-1 5-4 0-4-4-8-9-8Z"/><path stroke-width="3" d="M7 12h0m3-4h0m5 0h0"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></symbol>
+  <symbol id="reload" viewBox="0 0 24 24"><path d="M20.4 9a9 9 0 1 0-.7 7M21 3v6h-6"/></symbol>
   <symbol id="person" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 6 0 0 1 14 0m0-9h6m-3-3v6"/></symbol>
 </svg>
 <header><div class="wrap mast">
@@ -53,6 +57,7 @@
         <button data-tab="rates" aria-current="page"><svg aria-hidden="true"><use href="#clock"/></svg>Тарифи</button>
         <button data-tab="contacts"><svg aria-hidden="true"><use href="#pin"/></svg>Контакти</button>
         <button data-tab="appearance"><svg aria-hidden="true"><use href="#palette"/></svg>Вигляд</button>
+        <button data-tab="analytics" hidden><svg aria-hidden="true"><use href="#bars"/></svg>Статистика</button>
         <button data-tab="users" hidden><svg aria-hidden="true"><use href="#person"/></svg>Доступи</button>
       </nav>
       <p id="member"></p>
@@ -150,6 +155,45 @@
           </div>
         </div>
       </form>
+      <section id="analytics" data-section hidden>
+        <div class="stats-head">
+          <div>
+            <h1>Статистика<span>.</span></h1>
+            <p id="statsPeriod"></p>
+          </div>
+          <div class="stats-tools">
+            <div class="sync-info" role="status">
+              <b id="statsSync"></b>
+              <small id="statsLast"></small>
+            </div>
+            <button type="button" id="statsRefresh"><svg aria-hidden="true"><use href="#reload"/></svg>Оновити</button>
+          </div>
+        </div>
+        <div id="ranges" role="group" aria-label="Період статистики">
+          <button type="button" data-range="today">Сьогодні</button>
+          <button type="button" data-range="7">7 днів</button>
+          <button type="button" data-range="30" aria-pressed="true">30 днів</button>
+          <button type="button" data-range="month">Цей місяць</button>
+          <button type="button" data-range="custom">Свій період</button>
+        </div>
+        <form id="statsDates" hidden novalidate>
+          <label>Від<input type="date" id="statsFrom" required></label>
+          <label>До<input type="date" id="statsTo" required></label>
+          <button class="primary" type="submit" id="statsApply">Показати</button>
+          <small id="statsValidation" role="status">До 90 днів включно</small>
+        </form>
+        <p id="statsAlert" role="alert" hidden></p>
+        <p id="statsLoading" role="status" hidden>Завантажуємо статистику…</p>
+        <div id="statsData"></div>
+        <details class="stats-help">
+          <summary>Як рахуються показники</summary>
+          <p>Відвідувач — анонімний браузер, який відкривав сайт у вибраному періоді. Кожне завантаження сторінки додає перегляд. Один браузер може відвідувати сайт у різні дні, тому денні числа відвідувачів не підсумовуються.</p>
+          <p>Заявка — прийнята форма «Замовити дзвінок» без тестових звернень. Онлайн-запис, кліки на телефон і переходи в Telegram не враховуються. Перша конверсія показує частку браузерів, із яких подали заявку.</p>
+          <p>Друга конверсія показує частку заявок, що мають принаймні одне підтверджене замовлення. Усі унікальні замовлення, крім скасованих, враховуються за датою заявки. Замовлень може бути більше, ніж заявок.</p>
+          <p>Створюйте замовлення зі звернення. У «Нотатках менеджера» замовлення має залишитися мітка [APEX-WEB-…]. Якщо її немає, скопіюйте з першого рядка звернення разом із дужками й натисніть «Оновити». Без мітки сайт не може надійно визначити джерело ремонту.</p>
+          <p>Фінансові суми включають тільки успішно закриті замовлення, навіть якщо їх закрили пізніше. Виручка — підсумок закритих замовлень у RO App. Фактичні оплати окремо не звіряються. Валовий прибуток — сума за роботи та запчастини мінус їхня собівартість, до зарплат і податків. Чистий прибуток показуємо лише за наявності даних RO App.</p>
+        </details>
+      </section>
       <section id="users" data-section hidden>
         <h1>Адміністратори<span>.</span></h1>
         <p class="sub">Адміністратори можуть змінювати сайт. Керувати доступом може лише власник.</p>

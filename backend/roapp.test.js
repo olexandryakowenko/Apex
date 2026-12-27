@@ -15,7 +15,7 @@ test("minimal fields and correlation with Telegram lead ID",async()=>{
    calls++;assert.equal(url,"https://api.roapp.io/v2/inquiries");
    assert.equal(options.headers.Authorization,"Bearer example-only");
    assert.equal(options.redirect,"error");assert.equal(options.method,"POST");
-   assert.deepEqual(JSON.parse(options.body),{type_id:51,branch_id:71,client_name:"Приклад",client_phone:"+380670000000",comment:"[APEX-WEB-123] Запит на дзвінок з apexautolab.pro\nАвто — Skoda\nЗвернення — Стук"});
+   assert.deepEqual(JSON.parse(options.body),{type_id:51,branch_id:71,client_name:"Приклад",client_phone:"+380670000000",manager_notes:"[APEX-WEB-123]",comment:"[APEX-WEB-123] Запит на дзвінок з apexautolab.pro\nАвто — Skoda\nЗвернення — Стук"});
    return Response.json({data:{id:92}});
  });
  assert.deepEqual(r,{state:"sent",remoteId:"92"});assert.equal(calls,1);

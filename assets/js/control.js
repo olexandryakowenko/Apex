@@ -57,6 +57,7 @@
       if (loggingIn) { clearTimeout(waiting); $('loginWait').textContent=''; }
     }
   }
+  const analytics=window.createAnalyticsUI?.({api,canView:()=>Boolean(token && account?.owner)});
   function describe(error) {
     if (error.message==='STALE') return '';
     return ({
@@ -80,6 +81,9 @@
   }));
   function signOut(message='') {
     generation++; token=''; account=null; snapshot=null;
+    analytics?.clear();
+    document.querySelector('[data-tab=analytics]').hidden=true;
+    $('analytics').hidden=true;
     dirty=saving=conflict=userBusy=loadedUsers=false;
     clearTimeout(mapTimer);
     $('mapPreview').removeAttribute('src');
@@ -113,6 +117,7 @@
       $('who').textContent=account.username;
       $('member').textContent=account.owner?'Права власника':'Права адміністратора';
       document.querySelector('[data-tab=users]').hidden=!account.owner;
+      document.querySelector('[data-tab=analytics]').hidden=!account.owner||!analytics;
       $('account').hidden=false; $('gate').hidden=true;
       await load();
     } catch (error) { $('loginStatus').textContent=describe(error); }
@@ -120,14 +125,17 @@
   });
 
   function tab(name) {
-    if (name==='users' && !account?.owner) return;
+    if (['users','analytics'].includes(name) && !account?.owner) return;
+    if (name==='analytics' && !analytics) return;
     activeTab=name;
     for (const el of tabs) {
       if (el.dataset.tab===name) el.setAttribute('aria-current','page');
       else el.removeAttribute('aria-current');
     }
-    $('settingsForm').hidden=name==='users';
+    $('settingsForm').hidden=name==='users'||name==='analytics';
     all('[data-section]').forEach(el=>el.hidden=el.id!==name);
+    if (name==='analytics') analytics.open();
+    else analytics?.close();
     if (name==='users' && !loadedUsers) void manageUsers();
     if (name!=='users') { $('newPassword').value=''; reveal('newPassword',false); }
     if (name==='contacts') refreshMap();

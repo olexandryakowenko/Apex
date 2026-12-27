@@ -26,6 +26,7 @@ export function makeInquiry(lead, env = process.env) {
     type_id, branch_id, client_phone,
     ...(manager_id && { manager_id }),
     ...(name && {client_name: name}),
+    manager_notes: "[APEX-WEB-" + id + "]",
     comment: [
       "[APEX-WEB-" + id + "] Запит на дзвінок з apexautolab.pro",
       car && "Авто — " + car,
