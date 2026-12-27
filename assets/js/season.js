@@ -9,20 +9,26 @@
       display:block; position:absolute; inset:0; overflow:hidden; z-index:1;
       pointer-events:none !important; user-select:none; contain:strict; isolation:isolate;
       --edge:min(36%,145px); --art:min(143px,35cqw,84cqh);
-      --speed:1; --drift:8px; --dust:#ffbf75;
+      --dust:#ffbf75;
       container-type:size;
     }
     :host([data-live]) {
       position:fixed; top:81px; z-index:1;
       --edge:max(calc(var(--g,5vw) - 3px), calc((100% - 1280px)/2 - 3px));
-      --art:min(205px,calc(2.5 * var(--edge))); --speed:2.7; --drift:5px;
+      --art:min(205px,calc(2.5 * var(--edge)));
     }
     /* On the opening hero only, the outer ornaments can extend over the photograph. */
     :host([data-hero]) .right { width:min(39%,530px); --art:clamp(140px,16vw,235px) }
     :host([data-hero]) .right .field { height:min(93%,400px) }
     :host([data-hero]) .left .art { overflow:visible }
     :host([data-apex-season="summer"]) { --dust:#ffdd86 }
-    :host([data-apex-season="snow"]) { --dust:#cdeaff }
+    :host([data-apex-season="snow"]) { --dust:#e6f5ff }
+    /* One snowfall covers the viewport, including the sticky header and action bar. */
+    :host([data-live][data-apex-season="snow"]) { inset:0; z-index:6 }
+    .snowfall { position:absolute; inset:0; overflow:hidden }
+    .snowfall .fall { transform:rotate(var(--tilt)) }
+    .snowfall .soft { background:radial-gradient(circle,#fff,#d3edff40 48%,transparent 72%); box-shadow:none }
+    @media (prefers-reduced-motion:reduce) { .snowfall { opacity:.65 } }
     * { pointer-events:none !important; box-sizing:border-box }
     .edge { position:absolute; top:0; left:0; height:100%; width:var(--edge) }
     .right { left:auto; right:0; transform:scaleX(-1) }
@@ -44,8 +50,9 @@
     .vine { transform-origin:10px 4px }
     @media (prefers-reduced-motion:no-preference) {
       .fall {
-        top:0; animation:fall calc(var(--period) * var(--speed)) linear infinite;
-        animation-delay:calc(var(--period) * var(--speed) * var(--phase));
+        top:0;
+        animation:fall var(--period) linear infinite, drift var(--sway) ease-in-out infinite alternate;
+        animation-delay:calc(var(--period) * var(--phase));
       }
       .spark { animation:float var(--period) ease-in-out infinite alternate; animation-delay:calc(var(--period) * var(--phase)) }
       .lamp { animation:swing 5.8s ease-in-out infinite alternate }
@@ -58,13 +65,10 @@
       .right .vine { animation-delay:-4s }
     }
     @keyframes fall {
-      0%   { transform:translate(0,-22px) rotate(0deg); opacity:0 }
-      12%  { opacity:var(--alpha) }
-      28%  { transform:translate(var(--drift),26cqh) rotate(42deg) }
-      61%  { transform:translate(calc(-1 * var(--drift)),60cqh) rotate(108deg) }
-      89%  { opacity:var(--alpha) }
-      100% { transform:translate(1px,102cqh) rotate(174deg); opacity:0 }
+      from { transform:translateY(-28px) rotate(var(--tilt)) }
+      to   { transform:translateY(101cqh) rotate(calc(var(--tilt) + var(--spin))) }
     }
+    @keyframes drift { from { translate:calc(-1 * var(--wind)) 0 } to { translate:var(--wind) 0 } }
     @keyframes float {
       from { opacity:.03; transform:translate(-2px,7px) }
       to { opacity:var(--alpha); transform:translate(3px,-10px) }
@@ -73,11 +77,15 @@
     @keyframes sway { from { transform:rotate(-1.4deg) } to { transform:rotate(1.8deg) } }
     @keyframes breathe { from { opacity:.6 } to { opacity:1 } }
     @keyframes spin { to { transform:rotate(360deg) } }
-    @media (max-width:960px) { :host([data-live]) { top:69px } }
+    @media (max-width:960px) {
+      :host([data-live]) { top:69px }
+      .snowfall .fall:nth-child(n+73) { display:none }
+    }
     @media (max-width:680px) {
-      :host([data-live]) { top:63px; bottom:calc(69px + env(safe-area-inset-bottom)); --drift:3px }
+      :host([data-live]) { top:63px; bottom:calc(69px + env(safe-area-inset-bottom)) }
       :host([data-live]) .field :nth-child(n+14) { display:none }
-      :host([data-live]) .fall { max-width:11px; max-height:11px }
+      .snowfall .fall:nth-child(n+47) { display:none }
+      .snowfall .fall { max-width:19px; max-height:19px }
       :host([data-hero]) .edge { width:32%; --art:min(32vw,125px) }
       :host([data-hero]) .edge .field { height:min(90%,48vw,265px) }
       :host([data-booking]) { visibility:hidden }
@@ -107,21 +115,38 @@
       </g>
     </defs></svg>`;
 
-  // Separate depth, position and timing sequences avoid rows of synchronized snow.
-  function field(snow, side, live) {
-    const count = snow ? (live ? 25 : 17) : (live ? 9 : 5);
-    return repeat(count, i => {
+  function sparks(side, live) {
+    return repeat(live ? 9 : 5, i => {
       const n = i + side * 19;
-      const star = snow && i % 5 === 1;
-      const size = star ? 11 + (n * 5 % 7) : 1.4 + (n * 17 % 9) * .31;
-      // Low-discrepancy spacing keeps the branched flakes apart even when motion is off.
+      const size = 1.4 + (n * 17 % 9) * .31;
       const x = 4 + Math.round(((n+1) * .75487767 % 1) * 82);
       const y = 2 + Math.round(((n+1) * .56984029 % 1) * 92);
       const style = `--x:${x}%;--y:${y}%;--phase:-${y/100};` +
-        `--period:${(snow ? 4.7 : 2.5) + .41*(n*7%11)}s;--d:${size}px;--alpha:${.32 + .065*(n*3%8)}`;
+        `--period:${2.5 + .41*(n*7%11)}s;--d:${size}px;--alpha:${.32 + .065*(n*3%8)}`;
+      return `<i class="spark" style="${style}"></i>`;
+    });
+  }
+
+  function snow(live) {
+    // The first 46 positions also fill the screen on phones. Negative delays
+    // scatter the flakes immediately, without a timer or a JavaScript frame loop.
+    return repeat(live ? 108 : 26, i => {
+      const n = i + 1;
+      const star = n % 5 === 1;
+      const soft = !star && n % 7 === 0;
+      const near = star && n % 4 === 1;
+      const d = star ? (near ? 24 : 12 + (n*3 % 7)) : soft ? 8 + n % 5 : 1.8 + (n*7 % 11) * .26;
+      const x = 1 + (n * .75487767 % 1) * 96;
+      const y = 2 + ((n * .56984029 + (n*n % 11) * .009) % 1) * 95;
+      const duration = (live ? 1 : .34) * ((near || soft ? 9 : 13) + (n*13 % 17) * .47);
+      const wind = (live ? 10 + n % 18 : 7) * (n % 2 ? 1 : -1);
+      const alpha = (star ? .63 : soft ? .43 : .34) + (n*9 % 13) * (star ? .019 : .034);
+      const style = `--x:${x.toFixed(2)}%;--y:${y.toFixed(2)}%;--phase:-${(y/100).toFixed(4)};` +
+        `--period:${duration.toFixed(2)}s;--d:${live ? d : d*.8}px;--alpha:${alpha.toFixed(2)};` +
+        `--wind:${wind}px;--sway:${3 + n%6*.5}s;--tilt:${n*11%60}deg;--spin:${wind*12}deg`;
       return star
         ? `<svg class="fall" viewBox="-12 -12 24 24" style="${style}"><use href="#flake"/></svg>`
-        : `<i class="${snow ? 'fall' : 'spark'}" style="${style}"></i>`;
+        : `<i class="fall${soft ? ' soft' : ''}" style="${style}"></i>`;
     });
   }
 
@@ -188,23 +213,31 @@
     host.setAttribute('aria-hidden','true');
     host.inert = true;
     const shadow = host.attachShadow({ mode: 'open' });
-    shadow.innerHTML = '<style>' + css + '</style>' + gradients + repeat(2, side => {
-      const art = season === 'halloween' ? halloween(side) : season === 'summer' ? summer(side) : '';
+    const artwork = season === 'snow' ? `<div class="snowfall">${snow(live)}</div>` : repeat(2, side => {
+      const art = season === 'halloween' ? halloween(side) : summer(side);
       return `<div class="edge ${side ? 'right' : 'left'}">
-        <div class="field"><div class="haze"></div>${field(season === 'snow', side, live)}</div>
-        ${art ? `<div class="art"><svg viewBox="0 0 164 204">${art}</svg></div>` : ''}
+        <div class="field"><div class="haze"></div>${sparks(side, live)}</div>
+        <div class="art"><svg viewBox="0 0 164 204">${art}</svg></div>
       </div>`;
     });
+    shadow.innerHTML = '<style>' + css + '</style>' + gradients + artwork;
+    if (live && season === 'snow') {
+      // Native modal dialogs already sit above the snow. Keep the footer QR
+      // legible too. This light-DOM rule is removed along with the effect.
+      const protect = document.createElement('style');
+      protect.textContent = '.foot .service-bot img { position:relative; z-index:7 }';
+      host.append(protect);
+    }
     container.append(host);
 
     const atTop = () => host.toggleAttribute('data-hero', window.scrollY <= 4);
-    if (live && container.querySelector('main .hero')) {
+    if (live && season !== 'snow' && container.querySelector('main .hero')) {
       atTop();
       window.addEventListener('scroll', atTop, { passive: true });
     }
     // The narrow booking frame can run all the way to the edge of the viewport.
     let observer;
-    const frame = live && container.querySelector('#booking iframe');
+    const frame = live && season !== 'snow' && container.querySelector('#booking iframe');
     if (frame && 'IntersectionObserver' in window) {
       observer = new IntersectionObserver(([entry]) => host.toggleAttribute('data-booking', entry.isIntersecting));
       observer.observe(frame);

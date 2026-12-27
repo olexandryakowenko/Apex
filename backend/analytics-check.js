@@ -10,28 +10,27 @@ export async function checkFields(pool) {
   async function get(tag,path) {
     await wait(500);
     const r=await fetch(API+'/'+path,{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(9000)});
-    if(!r.ok){console.info('RO_FIELDS',tag,r.status);return []}
+    if(!r.ok){console.info('RO_FLAGS',tag,r.status);return []}
     const body=await r.json(), data=body?.data??body;
     const rows=Array.isArray(data)?data:Array.isArray(data.items)?data.items:[data];
-    const first=rows[0]||{};
-    console.info('RO_FIELDS',tag,columns(body),columns(body.paging),columns(first));
-    const nested={};
-    for(const f of Object.keys(first).filter(s=>/^(rel|related|status|document|order|work_order|linked|price|total|discount|amount|closed|tax|cost|group|profit|payment|sum|currency|calculation|balance|created)/.test(s)&&/^[a-z_]+$/.test(s))){
-      const value=rows.find(x=>x[f]!=null)?.[f];
-      nested[f]=type(value)+(typeof value==='object'?':'+columns(Array.isArray(value)?value[0]:value):'');
+    if(tag==='status'||tag==='inquiryStatus'){
+      const groups=rows.map(r=>[r.group?.type,/^(закрит|успіш|заверш|отримано оплату|видано|виконан|заказ закрыт|закрыт|completed|closed|won)/i.test(r.name)?'done':/скас|отмен|відмов|програ|lost|cancel|не реаліз/i.test(r.name)?'lost':'other']);
+      console.info('RO_FLAGS',tag,[...new Set(groups.map(([k,t])=>/^\w{1,30}$/.test(k)?k+'-'+t:'?'))].join(','));
     }
-    console.info('RO_FIELDS',tag,JSON.stringify(nested));
-    if (tag==='inquiries') console.info('RO_FIELDS marker',rows.some(row=>/^\[APEX-WEB-\d+\]/.test(row.comment||'')));
+    if(tag==='inquiry') console.info('RO_FLAGS',tag,columns(rows[0]));
+    if(tag==='orders') console.info('RO_FLAGS',tag,type(rows[0]?.payed),columns(rows.find(r=>r.payed&&typeof r.payed==='object')?.payed),
+      rows.some(r=>typeof r.total==='string'&&/^[0-9]+(\.[0-9]{1,2})?$/.test(r.total)),
+      rows.some(r=>typeof r.created_at==='string'&&Number.isFinite(Date.parse(r.created_at))));
+    if(tag==='items') console.info('RO_FLAGS',tag,rows.some(r=>r.cost!=null),rows.some(r=>r.is_refunded===true),type(rows[0]?.quantity),rows.some(r=>r.taxes?.length));
     return rows;
   }
   const loc='branch_ids='+encodeURIComponent(branch)+'&sort=-id';
-  await get('inquiries','inquiries?'+loc);
-  await get('inquiryStates','inquiries/statuses');
-  await get('states','orders/statuses');
-  const orders=await get('orders','orders?'+loc);
+  await get('status','orders/statuses');
+  await get('inquiryStatus','inquiries/statuses');
+  const list=await get('inquiries','inquiries?'+loc);
+  const item=list.find(x=>x.closed_at)||list[0];
+  if (/^[1-9]\d*$/.test(item?.id)) await get('inquiry','inquiries/'+item.id);
+  const orders=await get('orders','orders?'+loc+'&modified_at='+encodeURIComponent(new Date(Date.now()-7*86400000).toISOString()));
   const example=orders.find(x=>x.closed_at)||orders[0];
-  if (/^[1-9]\d*$/.test(example?.id)) {
-    await get('detail','orders/'+example.id);
-    await get('items','orders/'+example.id+'/items');
-  }
+  if (/^[1-9]\d*$/.test(example?.id)) await get('items','orders/'+example.id+'/items');
 }

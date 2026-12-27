@@ -151,7 +151,7 @@ if (menu) {
     const inputs = [...form.querySelectorAll('input, textarea')];
     inputs.forEach(f=>f.readOnly=true);
     try {
-      const ok = await send('lead',{method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,phone:stripped,name:values.name.trim()})},20000);
+      const ok = await send('lead',{method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({...values,phone:stripped,name:values.name.trim(),webVisitor:window.apexVisitor?.() || undefined})},20000);
       if (!ok) throw new Error();
       done=true;
       document.querySelector('.call-intro')?.setAttribute('hidden','');
