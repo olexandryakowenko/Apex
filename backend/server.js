@@ -3,8 +3,16 @@ import express from "express";
 import cors from "cors";
 import crypto from "crypto";
 import pg from "pg";
+import { createOutbox, initOutbox, leadInsertSql } from "./outbox.js";
+import { pushInquiry } from "./roapp.js";
 
 const { Pool } = pg;
+const roappEnabled = process.env.ROAPP_ENABLED === "true";
+if (process.env.ROAPP_ENABLED === "check") {
+  import("./roapp-setup.js").then(({ preflight }) => preflight())
+    .then(status => console.info("ROAPP_CHECK", status))
+    .catch(() => console.error("ROAPP_CHECK FAILED"));
+}
 
 // -------------------- Postgres pool (Render) --------------------
 if (!process.env.DATABASE_URL) {
@@ -51,14 +59,31 @@ function ensureTable() {
   });
   return creating;
 }
-ensureTable().catch(err => reportError("DB init", err));
+let preparingQueue;
+function ensureQueue() {
+  if (!preparingQueue) preparingQueue = ensureTable().then(() => initOutbox(pool)).then(() => {
+    console.info("ROAPP_QUEUE_READY");
+  }).catch(err => {
+    preparingQueue = null;
+    throw err;
+  });
+  return preparingQueue;
+}
+const outbox = roappEnabled ? createOutbox({ pool, pushInquiry, ensureTable: ensureQueue }) : null;
+if (outbox) {
+  // Poll even after startup failures or when a process exits just after INSERT.
+  void outbox.kick();
+  setInterval(outbox.kick, 15_000).unref();
+} else {
+  ensureTable().catch(err => reportError("DB init", err));
+}
 
 // -------------------- Telegram --------------------
 async function sendTelegram(htmlText) {
   const token = process.env.TELEGRAM_BOT_TOKEN || process.env.TG_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID || process.env.TG_CHAT_ID;
 
-  if (!token || !chatId) return; // Telegram optional
+  if (!token || !chatId) return false; // Telegram optional
 
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
   const body = {
@@ -70,6 +95,7 @@ async function sendTelegram(htmlText) {
 
   const r = await fetch(url, {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -78,6 +104,7 @@ async function sendTelegram(htmlText) {
   if (!r.ok || data?.ok === false) {
     throw new Error("Notification failed");
   }
+  return data?.ok === true;
 }
 
 // -------------------- Simple admin auth (token in memory) --------------------
@@ -155,14 +182,21 @@ app.post("/api/lead", async (req, res) => {
     }
 
     await ensureTable();
+    // A failed schema migration must not prevent existing website and
+    // Telegram intake. Never retry an INSERT with an uncertain outcome.
+    let enqueue = roappEnabled;
+    if (enqueue) {
+      try { await ensureQueue(); }
+      catch (err) { enqueue = false; reportError("ROAPP_SCHEMA", err); }
+    }
     const { rows } = await pool.query(
-      `INSERT INTO leads (name, phone, car, message, page, ua, status)
-       VALUES ($1, $2, $3, $4, $5, $6, 'new')
-       RETURNING id`,
+      leadInsertSql(enqueue),
       [name || null, phone, car || null, msg || null, page || null, ua || null]
     );
 
     const id = rows[0].id;
+    if (enqueue) void outbox.kick();
+    else if (roappEnabled) console.error("ROAPP_NOT_QUEUED", id);
 
     // Telegram message (optional)
     const safe = (s) =>
@@ -181,7 +215,8 @@ app.post("/api/lead", async (req, res) => {
       (page ? `<b>Сторінка:</b> ${safe(page)}\n` : "");
 
     try {
-      await sendTelegram(text);
+      const sent = await sendTelegram(text);
+      console.info(sent ? "TELEGRAM_SENT" : "TELEGRAM_UNCONFIRMED", id);
     } catch (e) {
       // don't fail request if Telegram failed
       reportError("Telegram", e);
