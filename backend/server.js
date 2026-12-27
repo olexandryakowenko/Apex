@@ -4,10 +4,13 @@ import cors from "cors";
 import crypto from "crypto";
 import pg from "pg";
 import { createOutbox, initOutbox, leadInsertSql } from "./outbox.js";
+import { intakeConfigured, directIntake, newReference } from "./direct.js";
 import { pushInquiry } from "./roapp.js";
 
 const { Pool } = pg;
 const roappEnabled = process.env.ROAPP_ENABLED === "true";
+const direct = process.env.ROAPP_DIRECT === "true" && roappEnabled;
+if (direct) console.info(intakeConfigured() ? "ROAPP_DIRECT_READY" : "ROAPP_DIRECT_MISSING_CONFIG");
 if (process.env.ROAPP_ENABLED === "check") {
   import("./roapp-setup.js").then(({ preflight }) => preflight())
     .then(status => console.info("ROAPP_CHECK", status))
@@ -15,7 +18,7 @@ if (process.env.ROAPP_ENABLED === "check") {
 }
 
 // -------------------- Postgres pool (Render) --------------------
-if (!process.env.DATABASE_URL) {
+if (!direct && !process.env.DATABASE_URL) {
   console.error("DATABASE_URL is missing. Add it in Render Environment.");
 }
 
@@ -69,12 +72,12 @@ function ensureQueue() {
   });
   return preparingQueue;
 }
-const outbox = roappEnabled ? createOutbox({ pool, pushInquiry, ensureTable: ensureQueue }) : null;
+const outbox = roappEnabled && !direct ? createOutbox({ pool, pushInquiry, ensureTable: ensureQueue }) : null;
 if (outbox) {
   // Poll even after startup failures or when a process exits just after INSERT.
   void outbox.kick();
   setInterval(outbox.kick, 15_000).unref();
-} else {
+} else if (!direct) {
   ensureTable().catch(err => reportError("DB init", err));
 }
 
@@ -96,6 +99,7 @@ async function sendTelegram(htmlText) {
   const r = await fetch(url, {
     method: "POST",
     redirect: "error",
+    ...(direct ? { signal: AbortSignal.timeout(4500) } : {}),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -153,6 +157,10 @@ app.use(express.json({ limit: "256kb" }));
 
 app.get("/api/health", async (req, res) => {
   res.set("Cache-Control", "no-store");
+  if (direct) {
+    const ok = intakeConfigured();
+    return res.status(ok ? 200 : 503).json({ ok, time: new Date().toISOString() });
+  }
   try {
     await ensureTable();
     await pool.query("SELECT id, name, phone, car, message, page, ua, status FROM leads LIMIT 0");
@@ -181,22 +189,28 @@ app.post("/api/lead", async (req, res) => {
       return res.status(400).json({ error: "Invalid phone" });
     }
 
-    await ensureTable();
-    // A failed schema migration must not prevent existing website and
-    // Telegram intake. Never retry an INSERT with an uncertain outcome.
-    let enqueue = roappEnabled;
-    if (enqueue) {
-      try { await ensureQueue(); }
-      catch (err) { enqueue = false; reportError("ROAPP_SCHEMA", err); }
-    }
-    const { rows } = await pool.query(
-      leadInsertSql(enqueue),
-      [name || null, phone, car || null, msg || null, page || null, ua || null]
-    );
+    let id;
+    if (direct) {
+      if (!intakeConfigured()) return res.status(503).json({ ok: false });
+      id = newReference();
+    } else {
+      await ensureTable();
+      // A failed schema migration must not prevent existing website and
+      // Telegram intake. Never retry an INSERT with an uncertain outcome.
+      let enqueue = roappEnabled;
+      if (enqueue) {
+        try { await ensureQueue(); }
+        catch (err) { enqueue = false; reportError("ROAPP_SCHEMA", err); }
+      }
+      const { rows } = await pool.query(
+        leadInsertSql(enqueue),
+        [name || null, phone, car || null, msg || null, page || null, ua || null]
+      );
 
-    const id = rows[0].id;
-    if (enqueue) void outbox.kick();
-    else if (roappEnabled) console.error("ROAPP_NOT_QUEUED", id);
+      id = rows[0].id;
+      if (enqueue) void outbox.kick();
+      else if (roappEnabled) console.error("ROAPP_NOT_QUEUED", id);
+    }
 
     // Telegram message (optional)
     const safe = (s) =>
@@ -213,6 +227,12 @@ app.post("/api/lead", async (req, res) => {
       `<b>Авто:</b> ${safe(car) || "-"}\n` +
       `<b>Повідомлення:</b> ${safe(msg) || "-"}\n` +
       (page ? `<b>Сторінка:</b> ${safe(page)}\n` : "");
+
+    if (direct) {
+      const accepted = await directIntake({ id, name, phone, car, message: msg }, text, sendTelegram);
+      if (!accepted) return res.status(503).json({ ok: false });
+      return res.json({ ok: true, id });
+    }
 
     try {
       const sent = await sendTelegram(text);
