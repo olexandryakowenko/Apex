@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { createSiteStore } from "./site-store.js";
+import { installVisits, recordLead } from "./analytics-events.js";
 import { installAdmin } from "./site-admin.js";
 import pg from "pg";
 import { createOutbox, initOutbox, leadInsertSql } from "./outbox.js";
@@ -174,6 +175,7 @@ app.post("/api/lead", async (req, res) => {
       return res.status(400).json({ error: "Invalid phone" });
     }
 
+    const created=Date.now();
     let id;
     if (direct) {
       if (!intakeConfigured()) return res.status(503).json({ ok: false });
@@ -214,8 +216,12 @@ app.post("/api/lead", async (req, res) => {
       (page ? `<b>Сторінка:</b> ${safe(page)}\n` : "");
 
     if (direct) {
-      const accepted = await directIntake({ id, name, phone, car, message: msg }, text, sendTelegram);
+      let inquiryId=null;
+      const accepted = await directIntake({ id, name, phone, car, message: msg }, text, sendTelegram, {
+        confirmed: value=>{inquiryId=value}
+      });
       if (!accepted) return res.status(503).json({ ok: false });
+      void recordLead(sitePool,id,inquiryId,req.body?.webVisitor,created);
       return res.json({ ok: true, id });
     }
 
@@ -227,6 +233,7 @@ app.post("/api/lead", async (req, res) => {
       reportError("Telegram", e);
     }
 
+    void recordLead(sitePool,id,null,req.body?.webVisitor,created);
     return res.json({ ok: true, id });
   } catch (e) {
     reportError("Database query", e);
@@ -244,6 +251,10 @@ const sitePool = process.env.SITE_DATABASE_URL ? new Pool({
 }) : null;
 sitePool?.on("error", () => console.error("SITE_DATABASE_UNAVAILABLE"));
 const requireAdmin = installAdmin(app, createSiteStore(sitePool));
+installVisits(app,sitePool,origins);
+if (direct && sitePool) {
+  import('./analytics-check.js').then(m=>m.checkFields(sitePool)).catch(()=>console.warn('RO_FIELDS UNAVAILABLE'));
+}
 
 // The legacy lead archive stays owner-only.
 app.get("/api/admin/leads", requireAdmin, async (req, res) => {

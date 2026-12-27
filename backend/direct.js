@@ -19,7 +19,7 @@ export function newReference() {
 }
 
 export async function directIntake(lead, message, notify, {
-  save = pushInquiry, log = console.info, wait = sleep, now = Date.now
+  save = pushInquiry, log = console.info, wait = sleep, now = Date.now, confirmed = () => {}
 } = {}) {
   const start = now();
   let result;
@@ -34,6 +34,7 @@ export async function directIntake(lead, message, notify, {
     result = {state:"review", code:"NETWORK_UNKNOWN"};
   }
   const inRO = result?.state === "sent";
+  if (inRO && result.remoteId) confirmed(result.remoteId);
   const code = String(result?.code || "");
   log(inRO ? "ROAPP_SENT" : "ROAPP_REVIEW", lead.id, inRO ? "OK" :
     (/^(HTTP_[45]\d\d|BAD_RESPONSE|NETWORK_UNKNOWN|RATE_LIMIT|CONFIG|INVALID_LEAD)$/.test(code) ? code : "UNKNOWN"));
