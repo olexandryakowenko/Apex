@@ -89,7 +89,9 @@ export function makeReader(env,dispatch=globalThis.fetch,pause=wait) {
     }catch {throw failure('CONNECTION')}
     if(!r.ok) {
       try {await r.body?.cancel()}catch{}
-      throw failure(({401:'UNAUTHORIZED',403:'FORBIDDEN',429:'RATE_LIMIT'})[r.status]||'RESPONSE');
+      const error=failure(({401:'UNAUTHORIZED',403:'FORBIDDEN',429:'RATE_LIMIT'})[r.status]||'RESPONSE');
+      error.http=r.status;
+      throw error;
     }
     try {
       const obj=await r.json();
@@ -104,22 +106,39 @@ function arrayOf(data) {
   if(!Array.isArray(rows))throw failure('RESPONSE');
   return rows;
 }
-async function *pages(get,resource,env,field,since) {
-  let max=1,previous;
+async function *pages(get,resource,env,field,since,earliest=since) {
+  let max=1,previous,filter=true;
+  const lowerBound=Date.parse(earliest)-300000;
   for(let page=1;page<=max;page++) {
     if(page>60)throw failure('PARTIAL');
-    const params=new URLSearchParams({branch_ids:env.ROAPP_BRANCH_ID,[field]:since,sort:'-id',page:String(page)});
-    const body=await get(resource+'?'+params);
+    const params=new URLSearchParams({branch_ids:env.ROAPP_BRANCH_ID,sort:'-id'});
+    if(page>1)params.set('page',String(page));
+    if(filter)params.set(field,since.replace(/\.\d{3}Z$/,'Z'));
+    let body;
+    try {body=await get(resource+'?'+params)}
+    catch(error) {
+      // Some versions reject an ISO filter even though listing by branch works.
+      // Fall back to the branch list and stop at the oldest possible website lead.
+      if(page!==1||![400,404,422].includes(error.http))throw error;
+      params.delete(field);filter=false;
+      body=await get(resource+'?'+params);
+    }
     const rows=arrayOf(body);
     const paging=body.paging;
-    if(!Number.isInteger(+paging?.total_pages)||+paging.total_pages<0||Number(paging.page)!==page||
-       (rows.length&&previous!==undefined&&previous===rows[0].id))throw failure('RESPONSE');
+    if(!rows.length && paging && Number(paging.count)===0)return;
+    if(!Number.isInteger(+paging?.total_pages)||+paging.total_pages<0||
+       (page>1 && Number(paging.page)!==page)||
+       (rows.length&&previous!==undefined&&previous===rows[0].id))throw failure('PAGING');
     previous=rows[0]?.id;
     max=Number(paging.total_pages);
+    if(!rows.length && page<max)throw failure('PAGING');
     for (const row of rows) {
-      if(!validId(row?.id)||!validId(row.branch_id))throw failure('RESPONSE');
-      if(String(row.branch_id)===env.ROAPP_BRANCH_ID)yield row;
+      if(!validId(row?.id))throw failure('DOCUMENT');
+      if(String(row.branch_id)!==env.ROAPP_BRANCH_ID)continue;
+      if(!filter && Date.parse(row.created_at)<lowerBound)continue;
+      yield row;
     }
+    if(!filter&&rows.length&&rows.every(row=>Date.parse(row.created_at)<lowerBound))return;
   }
 }
 
@@ -127,6 +146,15 @@ async function *pages(get,resource,env,field,since) {
 // pagination and late commits. Work orders stay attributed to the original
 // website lead even when the repair takes several weeks.
 export async function reconcile(pool,env,checkpoint,get=makeReader(env)) {
+  const request=get;
+  get=async path=>{
+    try { return await request(path); }
+    catch(error) {
+      if(error && typeof error==='object')
+        error.operation=path.startsWith('inquiries?')?'inquiries':path.startsWith('orders?')?'orders':path.endsWith('/items')?'items':'groups';
+      throw error;
+    }
+  };
   const since=new Date(Math.max(+new Date(checkpoint.since)-86400000,
     checkpoint.last_success?+new Date(checkpoint.last_success)-3600000:0)).toISOString();
   for await(const row of pages(get,'inquiries',env,'created_at',since)) {
@@ -149,7 +177,8 @@ export async function reconcile(pool,env,checkpoint,get=makeReader(env)) {
   const previous=await pool.query('SELECT ref,order_id FROM apex_web_orders');
   const known=new Map(previous.rows.map(r=>[String(r.order_id),r.ref]));
   const results=new Map();
-  for await(const order of pages(get,'orders',env,'modified_at',since)) {
+  const earliest=rows.reduce((d,r)=>Math.min(d,+new Date(r.created_at)),+new Date(checkpoint.since));
+  for await(const order of pages(get,'orders',env,'modified_at',since,new Date(earliest).toISOString())) {
     const ref=orderRef(order);
     const id=String(order.id);
     if(!leads.has(ref)) {
@@ -191,7 +220,7 @@ export async function startSync(pool,env=process.env,boot=false,job=reconcile) {
   const lock=await pool.query(`UPDATE apex_web_state SET started=date_trunc('milliseconds',now()),
       state='busy',code=NULL
     WHERE singleton AND (state<>'busy' OR started<now()-interval '3 minutes')
-      AND (started IS NULL OR started<now()-($1::int * interval '1 second'))
+      AND (started IS NULL OR started<now()-((CASE WHEN state='error' THEN 60 ELSE $1::int END) * interval '1 second'))
     RETURNING since,started,last_success`,[boot?300:60]);
   if(!lock.rows.length)return 'cooldown';
   const checkpoint=lock.rows[0];
@@ -200,6 +229,9 @@ export async function startSync(pool,env=process.env,boot=false,job=reconcile) {
     try { await job(pool,env,checkpoint); }
     catch(error) {
       code=error?.reason||'RESPONSE';
+      // Operational diagnostics contain no identifiers, URLs, API bodies or amounts.
+      console.warn('APEX_SYNC_FAILURE',code,error?.operation||'validation',Number.isInteger(error?.http)?error.http:0,
+        /^[A-Z0-9]{5}$/.test(error?.code||'') ? error.code : '-');
       state=code==='PARTIAL'?'partial':'error';
     }
     await pool.query(`UPDATE apex_web_state SET finished=now(),state=$1,code=$2,

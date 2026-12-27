@@ -85,8 +85,23 @@ test('paginate, ignore other clients and branches, read costs only for linked su
 });
 test('incomplete API pages and unknown status groups cannot silently report zero',async()=>{
   const db={query:async()=>({rows:[]})};
-  await assert.rejects(reconcile(db,env,checkpoint,async()=>({data:[]})),{reason:'RESPONSE'});
+  await assert.rejects(reconcile(db,env,checkpoint,async()=>({data:[]})),{reason:'PAGING'});
   await assert.rejects(reconcile(db,env,checkpoint,async p=>p.startsWith('inquiries?')?page([]):[]),{reason:'GROUPS'});
   assert.equal(await startSync(db,env),'cooldown');
   assert.equal(await startSync(null,{}),'disabled');
+});
+test('second precision, zero-page results and fallback for rejected optional date filters',async()=>{
+  const db={query:async()=>({rows:[]})};
+  let fallback=0;
+  await reconcile(db,env,{since:'2026-12-27T05:00:00.125Z'},async path=>{
+    if(path==='orders/statuses')return states;
+    if(path.startsWith('inquiries?')) {
+      assert.match(path,/created_at=2026-12-26T05%3A00%3A00Z/);
+      return {data:[],paging:{page:0,count:0,total_pages:0}};
+    }
+    if(path.includes('modified_at'))throw Object.assign(new Error(),{http:422});
+    assert.equal(path,'orders?branch_ids=5&sort=-id');
+    fallback++;return page([order]);
+  });
+  assert.equal(fallback,1);
 });
