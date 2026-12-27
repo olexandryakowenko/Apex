@@ -1,0 +1,135 @@
+/* Quick contact stays within the existing sticky header and its breakpoints. */
+.bar { gap: 12px; }
+.bar .desktop { margin-inline: auto; gap: clamp(12px,1.28vw,21px); }
+.bar .headphone { font-size: 14px; gap: 6px; margin-right: 6px; }
+.bar .headphone svg { display:none; }
+.bar .btn { flex:none; gap:10px; }
+.book-links .mobile-direct { display:none; }
+.call-request {
+  display:inline-flex; flex:none; align-items:center; justify-content:center;
+  gap:9px; min-height:44px; padding:0 15px; border-radius:9px;
+  border:1px solid #ff884e96; background:#ff804512; color:#ffab7d;
+  white-space:nowrap; font-size:15px; letter-spacing:-.015em; font-weight:650;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.call-request .handset { color:var(--hot); width:20px; height:20px; }
+@media (hover:hover) {
+  .call-request:hover,.call-retry:hover { color:#ffcfb2; background:#ff804524; border-color:var(--hot); }
+  .service-bot:hover strong,.call-dialog .call-direct:hover { color:#ffad80; }
+  .call-close:hover { color:white; border-color:#ffffff65; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ring-once .handset { animation:call-tilt .95s 1.4s ease-in-out; }
+  .ring-once .signal { animation:call-signal .55s 1.25s ease-in-out 2; }
+  @keyframes call-tilt {
+    0%,65%,100% { transform:rotate(0); }
+    14%,42% { transform:rotate(-12deg); }
+    28%,54% { transform:rotate(9deg); }
+  }
+  @keyframes call-signal {
+    0%,100% { opacity:1; }
+    45% { opacity:.16; }
+  }
+}
+@media (min-width:961px) and (max-width:1399px) {
+  .bar .brand { width:clamp(130px,12.8vw,164px); }
+  .bar .desktop { font-size:14px; }
+  .bar .btn { padding-inline:12px; }
+  .bar .call-request { padding-inline:12px; font-size:14px; }
+}
+@media (min-width:961px) and (max-width:1060px) {
+  .bar { width:94%; gap:9px; }
+  .bar .desktop { gap:11px; }
+  .bar .call-request { padding-inline:9px; gap:7px; }
+}
+@media (min-width:1221px) and (max-width:1299px) {
+  .bar { width:94%; }
+  .bar .btn .ic { display:none; }
+}
+@media (max-width:960px) {
+  .bar .call-request { margin-left:auto; }
+  .bar .btn { margin-left:0; }
+}
+@media (max-width:680px) {
+  .bar { gap:7px; }
+  .bar .brand,.contacts .bar .brand { width:min(35vw,164px); flex:0 1 auto; min-width:0; }
+  .bar .call-request { padding:0 10px; font-size:clamp(13px,3.55vw,15px); gap:7px; }
+  .call-request .handset { width:18px; height:18px; }
+  .contacts .bar .btn { display:none; }
+  .book-links .mobile-direct { display:inline-flex; }
+}
+@media (max-width:360px) {
+  .bar { width:94%; gap:4px; }
+  .bar .call-request { padding:0 8px; gap:6px; }
+}
+
+/* Local QR and the same direct bot link in the footer and callback dialog. */
+.foot a.service-bot,.call-options .service-bot {
+  display:flex; align-items:center; gap:13px; line-height:1.35;
+}
+.foot a.service-bot { margin-top:11px; padding:0; }
+.service-bot img { flex:none; border-radius:8px; background:#fff; }
+.service-bot strong { display:flex; align-items:center; gap:6px; font-size:15px; white-space:nowrap; }
+.service-bot .ic { color:#66c7ff; }
+.service-bot small { display:block; color:var(--muted); margin-top:4px; font-size:14px; }
+@media (max-width:680px) {
+  .service-bot img { display:none; }
+  .foot a.service-bot { padding:8px 0; }
+}
+
+/* The dialog is only opened by a click. The contact page uses the same form inline. */
+html:has(.call-dialog[open]) { overflow:hidden; }
+.call-dialog {
+  width:min(654px,94vw); max-width:94vw; max-height:90vh; max-height:90dvh;
+  padding:0; margin:auto; overflow:auto; overscroll-behavior:contain;
+  color:var(--fg); background:#10151a; border:1px solid #374049;
+  border-radius:18px; box-shadow:0 20px 80px #0009;
+}
+.call-dialog::backdrop { background:#030609bb; backdrop-filter:blur(5px); }
+.call-panel { display:grid; grid-template-columns:minmax(0,1fr) 220px; position:relative; }
+.call-close {
+  position:absolute; top:13px; right:14px; padding:0; width:42px; height:42px;
+  display:grid; place-items:center; border:1px solid #ffffff24;
+  background:#ffffff06; color:#d8dde2; border-radius:50%;
+}
+.call-main { padding:32px; }
+.call-main h2 { font-size:clamp(25px,3.4vw,32px); }
+.call-main h2 span { color:var(--hot); }
+.call-intro { margin:10px 0 21px; font-size:15px; }
+.call-options {
+  background:#171d23; display:flex; flex-direction:column; justify-content:center;
+  gap:22px; align-items:center; padding:62px 20px 34px; border-left:1px solid var(--edge);
+}
+.call-options .service-bot { flex-direction:column; text-align:center; }
+.call-options img { width:148px; height:148px; }
+.call-options strong { justify-content:center; font-size:16px; }
+.call-direct {
+  display:flex; align-items:center; justify-content:center; white-space:nowrap;
+  border-top:1px solid #ffffff1f; padding-top:20px; font-weight:600; font-size:16px;
+}
+.call-main #leadForm { padding-bottom:0; gap:14px; }
+#leadForm label { font-size:15px; }
+#leadForm input,#leadForm textarea { font-size:16px; font-weight:400; padding:10px 12px; }
+#leadForm .call-extra summary { padding:4px 0; color:#ffab7d; font-size:15px; gap:9px; justify-content:start; }
+#leadForm .call-extra summary:after { font-size:20px; order:-1; }
+#leadForm .call-extra label { margin-top:12px; }
+#leadForm .btn { width:100%; min-height:48px; }
+#leadForm p { padding:0; font-size:13px; line-height:1.45; }
+#leadForm p a { text-decoration:underline; text-underline-offset:2px; color:#d6dce2; }
+#leadStatus:not(:empty) { margin-block:12px; }
+#available { padding-bottom:12px; }
+.call-retry { padding:8px 15px; background:none; border:1px solid #ff804582; color:#ffab7d; border-radius:8px; margin-bottom:12px; }
+@media (max-width:680px) {
+  .call-dialog { width:min(430px,94vw); }
+  .call-panel { display:block; }
+  .call-main { padding:26px 20px 20px; }
+  .call-main h2 { padding-right:38px; font-size:clamp(22px,6vw,26px); }
+  .call-close { top:14px; right:12px; }
+  .call-intro { margin:12px 0 15px; }
+  .call-options { padding:9px 16px; flex-direction:row; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; border:0; border-top:1px solid var(--edge); }
+  .call-options .service-bot,.call-direct { min-height:44px; justify-content:center; }
+  .call-options strong,.call-direct { font-size:14px; }
+  .call-options small { display:none; }
+  .call-direct { border:0; padding:0; }
+}
+@media print { .call-request,.call-dialog { display:none; } }
